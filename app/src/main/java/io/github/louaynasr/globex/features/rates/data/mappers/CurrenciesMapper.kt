@@ -8,7 +8,7 @@ fun List<CurrencyDto>.toDomain(): List<Currency> {
         Currency(
             code = dto.code,
             name = dto.name,
-            symbol = dto.symbol,
+            symbol = dto.symbol ?: "",
         )
     }
 }
