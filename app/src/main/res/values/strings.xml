@@ -24,4 +24,7 @@
     <string name="discard_message">You have unsaved changes. Are you sure you want to discard them?</string>
     <string name="discard">Discard</string>
     <string name="cancel">Cancel</string>
+
+
+    <string name="notification_limit_info_message">You can select up to 3 currencies for notifications</string>
 </resources>

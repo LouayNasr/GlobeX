@@ -76,6 +76,11 @@ dependencies {
     // data store
     implementation(libs.datastore.preferences)
 
+    // work manager
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.hilt.work.runtime)
+    ksp(libs.hilt.work.compiler)
+
     // splash screen
     implementation(libs.core.splashscreen)
 

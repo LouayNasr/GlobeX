@@ -65,10 +65,12 @@ fun HomeScreen(
 ) {
     val state = homeViewModel.homeScreenState.collectAsStateWithLifecycle()
     val dialogState = homeViewModel.currenciesDialogState.collectAsStateWithLifecycle()
+    val notificationCurrencies by homeViewModel.notificationCurrencies.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var snackbarJob by remember { mutableStateOf<Job?>(null) }
     val undoLabel = stringResource(id = R.string.undo)
+    val limitMessage = stringResource(id = R.string.notification_limit_info_message)
 
     Scaffold(
         modifier = modifier
@@ -92,10 +94,18 @@ fun HomeScreen(
         HomeScreenContent(
             state = state.value,
             dialogState = dialogState.value,
+            notificationCurrencies = notificationCurrencies,
             onRetry = homeViewModel::fetchRates,
             onRefresh = homeViewModel::fetchRates,
             fetchCurrencies = homeViewModel::fetchCurrencies,
             onCurrencyChanged = homeViewModel::onCurrencyChanged,
+            onToggleNotification = { code ->
+                homeViewModel.onToggleNotificationCurrency(code) {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(limitMessage)
+                    }
+                }
+            },
             onRemoveCurrency = { targetRate ->
                 homeViewModel.onRemoveCurrency(targetRate.code)
                 snackbarJob?.cancel()
@@ -119,10 +129,12 @@ fun HomeScreen(
 fun HomeScreenContent(
     state: HomeScreenState,
     dialogState: CurrenciesDialogState,
+    notificationCurrencies: Set<String>,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     fetchCurrencies: () -> Unit,
     onCurrencyChanged: (String) -> Unit,
+    onToggleNotification: (String) -> Unit,
     onRemoveCurrency: (Rate) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -137,9 +149,11 @@ fun HomeScreenContent(
         else -> RatesSuccessContent(
             state = state,
             dialogState = dialogState,
+            notificationCurrencies = notificationCurrencies,
             onRefresh = onRefresh,
             fetchCurrencies = fetchCurrencies,
             onCurrencyChanged = onCurrencyChanged,
+            onToggleNotification = onToggleNotification,
             onRemoveCurrency = onRemoveCurrency,
             modifier = modifier
         )
@@ -151,9 +165,11 @@ fun HomeScreenContent(
 fun RatesSuccessContent(
     state: HomeScreenState,
     dialogState: CurrenciesDialogState,
+    notificationCurrencies: Set<String>,
     onRefresh: () -> Unit,
     fetchCurrencies: () -> Unit,
     onCurrencyChanged: (String) -> Unit,
+    onToggleNotification: (String) -> Unit,
     onRemoveCurrency: (Rate) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -291,7 +307,11 @@ fun RatesSuccessContent(
                         }
                     }
                 ) {
-                    RateItem(rate = rate)
+                    RateItem(
+                        rate = rate,
+                        isNotificationSelected = notificationCurrencies.contains(rate.code),
+                        onNotificationClick = { onToggleNotification(rate.code) }
+                    )
                 }
             }
         }

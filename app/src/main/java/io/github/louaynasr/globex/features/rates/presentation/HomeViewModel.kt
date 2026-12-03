@@ -36,6 +36,9 @@ class HomeViewModel @Inject constructor(
     val currenciesDialogState: StateFlow<CurrenciesDialogState> =
         _currenciesDialogState.asStateFlow()
 
+    private val _notificationCurrencies = MutableStateFlow<Set<String>>(emptySet())
+    val notificationCurrencies: StateFlow<Set<String>> = _notificationCurrencies.asStateFlow()
+
     private val _allCurrencies = MutableStateFlow<List<Currency>>(emptyList())
 
     private var fullRatesList: List<Rate> = emptyList()
@@ -45,6 +48,15 @@ class HomeViewModel @Inject constructor(
     init {
         observeCurrencyPreference()
         observeDialogCurrencies()
+        observeNotificationCurrencies()
+    }
+
+    private fun observeNotificationCurrencies() {
+        viewModelScope.launch {
+            prefsRepository.notificationCurrenciesFlow.collect {
+                _notificationCurrencies.value = it
+            }
+        }
     }
 
     private fun observeDialogCurrencies() {
@@ -217,6 +229,21 @@ class HomeViewModel @Inject constructor(
     fun onCurrencyChanged(newCurrency: String) {
         viewModelScope.launch {
             prefsRepository.saveBaseCurrency(newCurrency)
+        }
+    }
+
+    fun onToggleNotificationCurrency(currencyCode: String, onLimitReached: () -> Unit) {
+        viewModelScope.launch {
+            val current = _notificationCurrencies.value
+            if (current.contains(currencyCode)) {
+                prefsRepository.saveNotificationCurrencies(current - currencyCode)
+            } else {
+                if (current.size >= 3) {
+                    onLimitReached()
+                } else {
+                    prefsRepository.saveNotificationCurrencies(current + currencyCode)
+                }
+            }
         }
     }
 }

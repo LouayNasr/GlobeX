@@ -44,6 +44,7 @@ class HomeViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val baseCurrencyFlow = MutableStateFlow("EUR")
     private val visibleCurrenciesFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val notificationCurrenciesFlow = MutableStateFlow<Set<String>>(emptySet())
 
     @Before
     fun setUp() {
@@ -51,6 +52,7 @@ class HomeViewModelTest {
 
         every { prefsRepository.baseCurrencyFlow } returns baseCurrencyFlow
         every { prefsRepository.visibleCurrenciesFlow } returns visibleCurrenciesFlow
+        every { prefsRepository.notificationCurrenciesFlow } returns notificationCurrenciesFlow
 
         coEvery {
             ratesWithCurrencyUseCase.invoke(
