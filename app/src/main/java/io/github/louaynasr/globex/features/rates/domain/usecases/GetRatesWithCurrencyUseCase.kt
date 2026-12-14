@@ -40,13 +40,16 @@ class GetRatesWithCurrencyUseCase @Inject constructor(
             emptyList()
         }
 
+        val baseCode = ratesToday.base.ifEmpty { baseCurrency }
         val ratesWithTrend = mapRates(ratesToday.rates, yesterdayRates)
 
         val mergedData = ratesToday.copy(
-            name = currencyMap[ratesToday.base] ?: ratesToday.base,
-            rates = ratesWithTrend.map { rate ->
-                rate.copy(name = currencyMap[rate.code] ?: rate.code)
-            }
+            name = currencyMap[baseCode] ?: baseCode,
+            rates = ratesWithTrend
+                .filter { it.code != baseCode }
+                .map { rate ->
+                    rate.copy(name = currencyMap[rate.code] ?: rate.code)
+                }
         )
 
         return NetworkResult.Success(mergedData)

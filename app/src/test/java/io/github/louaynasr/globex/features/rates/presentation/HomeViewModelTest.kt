@@ -217,4 +217,28 @@ class HomeViewModelTest {
 
         coVerify { prefsRepository.saveBaseCurrency("GBP") }
     }
+
+    @Test
+    fun `fetchRates should filter out base currency from rates list`() = runTest {
+        val rates = listOf(
+            Rate("EUR", "Euro", 1.0, "url", "0%", Trend.SAME),
+            Rate("USD", "US Dollar", 1.1, "url", "0%", Trend.SAME)
+        )
+        val exchangeRates = ExchangeRates(1.0, "EUR", "url", "date", "Euro", rates)
+
+        coEvery {
+            ratesWithCurrencyUseCase.invoke(
+                any(),
+                "EUR",
+                any()
+            )
+        } returns NetworkResult.Success(exchangeRates)
+
+        initViewModel()
+        advanceUntilIdle()
+
+        val ratesList = viewModel.homeScreenState.value.ratesList
+        assertEquals(1, ratesList.size)
+        assertEquals("USD", ratesList[0].code)
+    }
 }

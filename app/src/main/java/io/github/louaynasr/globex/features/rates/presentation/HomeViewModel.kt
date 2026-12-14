@@ -102,8 +102,12 @@ class HomeViewModel @Inject constructor(
                     _homeScreenState.update {
                         it.copy(
                             base = base,
-                            ratesList = if (visible.isEmpty()) fullRatesList else fullRatesList.filter { rate ->
-                                visible.contains(rate.code)
+                            ratesList = if (visible.isEmpty()) {
+                                fullRatesList.filter { rate -> rate.code != base }
+                            } else {
+                                fullRatesList.filter { rate ->
+                                    visible.contains(rate.code) && rate.code != base
+                                }
                             }
                         )
                     }
@@ -149,13 +153,14 @@ class HomeViewModel @Inject constructor(
 
         when (val result = ratesWithCurrencyUseCase.invoke(lastDate, currentBase, quotes)) {
             is NetworkResult.Success -> {
-                fullRatesList = result.data.rates
+                val filteredRates = result.data.rates.filter { it.code != currentBase }
+                fullRatesList = filteredRates
                 _homeScreenState.update {
                     it.copy(
                         base = currentBase,
                         baseName = result.data.name,
                         baseFlagUrl = result.data.baseFlagUrl,
-                        ratesList = result.data.rates,
+                        ratesList = filteredRates,
                         isLoading = false,
                         isRefreshing = false,
                         errorMessage = null
@@ -180,9 +185,10 @@ class HomeViewModel @Inject constructor(
     fun onRemoveCurrency(currencyCode: String) {
         viewModelScope.launch {
             val currentVisible = prefsRepository.visibleCurrenciesFlow.first()
+            val currentBase = _homeScreenState.value.base
             val newVisible = if (currentVisible.isEmpty()) {
-                // Use fullRatesList to ensure we get all possible currencies
-                val allCurrencies = fullRatesList.map { it.code }.toSet()
+                // Combine fullRatesList with currentBase to ensure base currency isn't lost
+                val allCurrencies = (fullRatesList.map { it.code } + currentBase).toSet()
                 allCurrencies - currencyCode
             } else {
                 currentVisible - currencyCode

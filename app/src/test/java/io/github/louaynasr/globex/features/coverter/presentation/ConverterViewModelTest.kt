@@ -45,6 +45,7 @@ class ConverterViewModelTest {
     private val firstCurrencyFlow = MutableStateFlow("USD")
     private val secondCurrencyFlow = MutableStateFlow("EUR")
     private val visibleCurrenciesFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val baseCurrencyFlow = MutableStateFlow("EUR")
 
     private val mockRates = listOf(
         ConverterRate("USD", "US Dollar", 1.0, "usd_flag"),
@@ -69,6 +70,7 @@ class ConverterViewModelTest {
         every { prefsRepository.converterFirstCurrencyFlow } returns firstCurrencyFlow
         every { prefsRepository.converterSecondCurrencyFlow } returns secondCurrencyFlow
         every { prefsRepository.visibleCurrenciesFlow } returns visibleCurrenciesFlow
+        every { prefsRepository.baseCurrencyFlow } returns baseCurrencyFlow
 
         coEvery { converterRatesUseCase(any()) } returns NetworkResult.Success(mockExchangeRates)
         coEvery {
@@ -153,10 +155,16 @@ class ConverterViewModelTest {
     }
 
     @Test
-    fun `FirstItemClicked updates dialog state and shows dialog`() = runTest(testDispatcher) {
-        val currencies = listOf(Currency("USD", "US Dollar", "$"), Currency("EUR", "Euro", "€"))
+    fun `FirstItemClicked updates dialog state and includes base currency`() =
+        runTest(testDispatcher) {
+            val currencies = listOf(
+                Currency("USD", "US Dollar", "$"),
+                Currency("EUR", "Euro", "€"),
+                Currency("GBP", "British Pound", "£")
+            )
         coEvery { currenciesRepository.getCurrencies() } returns NetworkResult.Success(currencies)
         visibleCurrenciesFlow.value = setOf("USD")
+            baseCurrencyFlow.value = "EUR"
 
         initViewModel()
         advanceUntilIdle()
@@ -170,8 +178,11 @@ class ConverterViewModelTest {
         testDispatcher.scheduler.runCurrent()
         advanceUntilIdle()
         assertFalse(viewModel.dialogUiState.value.isLoading)
-        // Should only contain USD
-        assertEquals(listOf(currencies[0]), viewModel.dialogUiState.value.currencyList)
+            // Should contain USD (visible) and EUR (base)
+            assertEquals(
+                listOf(currencies[0], currencies[1]),
+                viewModel.dialogUiState.value.currencyList
+            )
     }
 
     @Test
@@ -179,6 +190,7 @@ class ConverterViewModelTest {
         val currencies = listOf(Currency("USD", "US Dollar", "$"), Currency("EUR", "Euro", "€"))
         coEvery { currenciesRepository.getCurrencies() } returns NetworkResult.Success(currencies)
         visibleCurrenciesFlow.value = setOf("EUR")
+        baseCurrencyFlow.value = "EUR"
 
         initViewModel()
         advanceUntilIdle()
@@ -192,7 +204,7 @@ class ConverterViewModelTest {
         testDispatcher.scheduler.runCurrent()
         advanceUntilIdle()
         assertFalse(viewModel.dialogUiState.value.isLoading)
-        // Should only contain EUR
+        // Should contain EUR
         assertEquals(listOf(currencies[1]), viewModel.dialogUiState.value.currencyList)
     }
 

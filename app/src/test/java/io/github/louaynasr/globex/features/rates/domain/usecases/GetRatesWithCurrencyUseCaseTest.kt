@@ -200,4 +200,56 @@ class GetRatesWithCurrencyUseCaseTest {
         assertEquals(Trend.DOWN, result.trend)
         assertEquals("-2.00%", result.changePercentage)
     }
+
+    @Test
+    fun `invoke should filter out base currency from rates list`() = runTest {
+        val currencies = listOf(
+            Currency("USD", "US Dollar", "$"),
+            Currency("EUR", "Euro", "€")
+        )
+        val ratesToday = listOf(
+            Rate("USD", "", 1.0, "url", "", Trend.SAME),
+            Rate("EUR", "", 0.85, "url", "", Trend.SAME)
+        )
+        val ratesYesterday = listOf(
+            Rate("USD", "", 1.0, "url", "", Trend.SAME),
+            Rate("EUR", "", 0.80, "url", "", Trend.SAME)
+        )
+
+        val successCurrencies = NetworkResult.Success(currencies)
+        val successToday =
+            NetworkResult.Success(ExchangeRates(1.0, "USD", "url", date, "", ratesToday))
+        val successYesterday = NetworkResult.Success(
+            ExchangeRates(
+                1.0,
+                "USD",
+                "url",
+                yesterdayDate,
+                "",
+                ratesYesterday
+            )
+        )
+
+        coEvery { currencyRepository.getCurrencies() } returns successCurrencies
+        coEvery {
+            ratesRepository.getExchangeRatesWithBase(
+                baseCurrency,
+                null
+            )
+        } returns successToday
+        coEvery {
+            ratesRepository.getExchangeRatesWithDate(
+                date,
+                baseCurrency,
+                null
+            )
+        } returns successYesterday
+
+        val result = useCase(date, baseCurrency)
+
+        assertTrue(result is NetworkResult.Success)
+        val data = (result as NetworkResult.Success).data
+        assertEquals(1, data.rates.size)
+        assertEquals("EUR", data.rates[0].code)
+    }
 }

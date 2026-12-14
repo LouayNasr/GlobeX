@@ -63,9 +63,14 @@ class ConverterViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 _allCurrencies,
-                prefsRepository.visibleCurrenciesFlow
-            ) { all, visible ->
-                if (visible.isEmpty()) all else all.filter { visible.contains(it.code) }
+                prefsRepository.visibleCurrenciesFlow,
+                prefsRepository.baseCurrencyFlow
+            ) { all, visible, base ->
+                if (visible.isEmpty()) {
+                    all
+                } else {
+                    all.filter { visible.contains(it.code) || it.code == base }
+                }
             }.collect { filtered ->
                 _dialogUiState.update {
                     it.copy(currencyList = filtered)
